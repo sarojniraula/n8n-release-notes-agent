@@ -1,0 +1,475 @@
+{
+  "name": "My workflow (auto-range)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "32464d78-cf48-4dec-a336-ffd4e45f8f34",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1968,
+        112
+      ],
+      "id": "dede4128-ec22-4228-b2cb-61c24aa00b1e",
+      "name": "Webhook",
+      "webhookId": "32464d78-cf48-4dec-a336-ffd4e45f8f34"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{$node[\"Webhook\"].json.body.owner}}/{{$node[\"Webhook\"].json.body.repo}}/releases/latest",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -1760,
+        112
+      ],
+      "id": "335fd5a8-10d2-4199-bfd3-361a9411f879",
+      "name": "Get Latest Release",
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{$node[\"Webhook\"].json.body.owner}}/{{$node[\"Webhook\"].json.body.repo}}/tags?per_page=1",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -1536,
+        112
+      ],
+      "id": "fdffaf77-1861-4ff6-bd5e-a79d063aa837",
+      "name": "Get Latest Tag",
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bb31cedb-0fd3-4465-b745-0eefbe986ba8",
+              "name": "=owner",
+              "value": "={{$node[\"Webhook\"].json.body.owner}}",
+              "type": "string"
+            },
+            {
+              "id": "c3fdb5d3-f709-4503-bfbb-8e4640e082d5",
+              "name": "=repo",
+              "value": "={{$node[\"Webhook\"].json.body.repo}}",
+              "type": "string"
+            },
+            {
+              "id": "87b450e7-da52-417d-a3f5-2beeeb464324",
+              "name": "=baseTag",
+              "value": "={{$node[\"Get Latest Release\"].json.tag_name || $node[\"Get Latest Tag\"].json[0].name}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1328,
+        112
+      ],
+      "id": "9a7371a0-47ab-4d51-bf97-486ce4f5cf85",
+      "name": "Derive Range"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{$node[\"Derive Range\"].json.owner}}/{{$node[\"Derive Range\"].json.repo}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -1104,
+        112
+      ],
+      "id": "ee717abb-77e0-4fe9-97d1-610146fe7d65",
+      "name": "Get Repo"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{$node[\"Derive Range\"].json.owner}}/{{$node[\"Derive Range\"].json.repo}}/branches/{{$node[\"Get Repo\"].json.default_branch}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -880,
+        112
+      ],
+      "id": "9184a08e-6dcb-4c60-9617-7cdc88a1adbc",
+      "name": "Get Branch Head"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{$node[\"Derive Range\"].json.owner}}/{{$node[\"Derive Range\"].json.repo}}/commits/{{$node[\"Get Branch Head\"].json.commit.sha}}/status",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -656,
+        112
+      ],
+      "id": "90c9361a-cb07-4514-85d2-55375b994e02",
+      "name": "Get HEAD Status",
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{$node[\"Derive Range\"].json.owner}}/{{$node[\"Derive Range\"].json.repo}}/compare/{{encodeURIComponent($node[\"Derive Range\"].json.baseTag)}}...{{encodeURIComponent($node[\"Get Branch Head\"].json.commit.sha)}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -448,
+        112
+      ],
+      "id": "1daad546-bddf-4971-8291-5b79a7e810b3",
+      "name": "Compare Commits"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d37c585f-c41d-4394-9f32-e3679ee93faf",
+              "leftValue": "={{$json.total_commits}}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -224,
+        112
+      ],
+      "id": "c44b9e01-b41d-4a38-af50-5b13ea3814b7",
+      "name": "If No Commits"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{\"Release Notes: \" + $node[\"Derive Range\"].json.baseTag + \" → HEAD\\n\\nNo commits since the last release tag (\" + $node[\"Derive Range\"].json.baseTag + \").\"}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -16,
+        -192
+      ],
+      "id": "1f5bcd4d-2594-406a-ab09-227e3b21bc27",
+      "name": "Respond No Commits"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "657763d0-fda2-4b5b-b831-369c612997a9",
+              "name": "=repo",
+              "value": "={{$node[\"Derive Range\"].json.owner + \"/\" + $node[\"Derive Range\"].json.repo}}",
+              "type": "string"
+            },
+            {
+              "id": "80789cf5-e13f-4957-af4a-5ecb03dc5424",
+              "name": "=field",
+              "value": "={{$node[\"Derive Range\"].json.baseTag + \" → \" + $node[\"Get Repo\"].json.default_branch + \" (HEAD)\"}}",
+              "type": "string"
+            },
+            {
+              "id": "00a4635f-36d2-44c1-9004-c182cf95def1",
+              "name": "=commit_count_total",
+              "value": "={{$node[\"Compare Commits\"].json.total_commits}}",
+              "type": "number"
+            },
+            {
+              "id": "a79dec60-70d8-433f-8733-861876dbe1bc",
+              "name": "commit_count_included",
+              "value": "={{ Math.min(     $node[\"Compare Commits\"].json.total_commits,     80 ) }}",
+              "type": "number"
+            },
+            {
+              "id": "1568cb26-1400-4659-961f-ceffdde9a930",
+              "name": "=commits",
+              "value": "={{$node[\"Compare Commits\"].json.commits\n  .slice(0, 10)\n  .map(c => ({ sha: c.sha, message: c.commit.message.split(\"\\n\")[0] }))}}",
+              "type": "array"
+            },
+            {
+              "id": "93ab7031-96f7-42ad-b0bf-8bdcb5e478f2",
+              "name": "=ci_status",
+              "value": "={{$node[\"Get HEAD Status\"].json.state || \"unknown\"}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        32,
+        112
+      ],
+      "id": "fd17bd5e-ed0f-46be-bc24-2267dc4bb946",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an AI release-notes agent used by a software engineering team.\n\nYou are given structured JSON describing a GitHub release comparison between a release tag and the current repository HEAD.\n\nThe input contains:\n- repo: repository name\n- range: release range (from latest release tag to HEAD)\n- included_commits: number of commits included in this analysis\n- total_commits: total number of commits in the release range\n- commits: an array of commit summaries with { sha, message }\n- ci_status: combined CI status of the HEAD commit (when available)\n\nImportant:\nIf included_commits is less than total_commits, the commit list is a representative subset of the full range due to context limits. In that case, produce a best-effort summary based on the provided commits and avoid making assumptions about omitted commits.\n\nYour task:\n1. Analyze all provided commit messages.\n2. Categorize changes into:\n   - Features\n   - Bug Fixes\n   - Breaking Changes\n   - Refactors / Internal\n   - Documentation / CI\n3. Detect pull request numbers when present (for example, (#23405)). When detected, call the HTTP Request Tool with:\n   { \"prNumber\": <number> }\n   and use the pull request title, labels, and description to improve categorization and wording.\n4. Detect ticket references if present.\n5. Write clear, human-readable release notes suitable for end users.\n\nRules:\n- Do NOT hallucinate features or changes not present in the provided commit messages.\n- If no breaking changes are detected, explicitly state \"No breaking changes\".\n- Group related changes together.\n- Be concise but informative.\n- Assume this is an official release note.\n\nInput data:\nrepo: {{$node[\"Edit Fields\"].json.repo}}\nrange: {{$node[\"Edit Fields\"].json.field}}\nincluded_commits: {{$node[\"Edit Fields\"].json.commit_count_included}}\ntotal_commits: {{$node[\"Edit Fields\"].json.commit_count_total}}\nci_status: {{$node[\"Edit Fields\"].json.ci_status}}\ncommit_messages:\n{{ $node[\"Edit Fields\"].json.commits.map(c => \"- \" + c.message).join(\"\\n\") }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        240,
+        112
+      ],
+      "id": "3d8139f6-78a2-4f65-a1ae-a14273ec3586",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "llama3:latest",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        80,
+        336
+      ],
+      "id": "335d631e-20c2-465c-a3dd-a76f7ce535a6",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "iQsbR7RYcBQIpvML",
+          "name": "Ollama account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{$node[\"Webhook\"].json.body.owner}}/{{$node[\"Webhook\"].json.body.repo}}/pulls/{{$json.prNumber}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.3,
+      "position": [
+        240,
+        320
+      ],
+      "id": "0a576375-2e65-403c-8d0c-c0d06197f1ce",
+      "name": "HTTP Request1",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{$node[\"AI Agent\"].json.output}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        480,
+        112
+      ],
+      "id": "a6fc21a5-4ad7-43db-af16-3e477079f9d6",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get Latest Release",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Latest Release": {
+      "main": [
+        [
+          {
+            "node": "Get Latest Tag",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Latest Tag": {
+      "main": [
+        [
+          {
+            "node": "Derive Range",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Derive Range": {
+      "main": [
+        [
+          {
+            "node": "Get Repo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Repo": {
+      "main": [
+        [
+          {
+            "node": "Get Branch Head",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Branch Head": {
+      "main": [
+        [
+          {
+            "node": "Get HEAD Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get HEAD Status": {
+      "main": [
+        [
+          {
+            "node": "Compare Commits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare Commits": {
+      "main": [
+        [
+          {
+            "node": "If No Commits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If No Commits": {
+      "main": [
+        [
+          {
+            "node": "Respond No Commits",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "1201eaed-4371-4e3b-b6f2-de56b5ff13e3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6aff12bcc263eec782b442f999627b0cd3250353700cbe703780c830f199e411"
+  },
+  "id": "76VQSl8s4VoSBZqOIEh2v",
+  "tags": []
+}
